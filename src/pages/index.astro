@@ -767,6 +767,11 @@ import ROICalculator from '../components/ROICalculator';
 
       <form id="contact-form" class="space-y-6">
         <div id="form-message" class="hidden p-4 rounded-lg mb-4"></div>
+        <!-- honeypot: hidden from real users, bots fill it -->
+        <div style="position:absolute;left:-9999px;opacity:0;pointer-events:none" aria-hidden="true">
+          <label for="website">Website</label>
+          <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+        </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
@@ -811,22 +816,38 @@ import ROICalculator from '../components/ROICalculator';
         const form = document.getElementById('contact-form');
         const submitBtn = document.getElementById('submit-btn');
         const formMessage = document.getElementById('form-message');
+        const loadedAt = Date.now();
 
         form?.addEventListener('submit', async (e) => {
           e.preventDefault();
+
+          const formData = new FormData(form);
+
+          // Timing check: bots submit instantly
+          if (Date.now() - loadedAt < 3000) return;
+
+          // Honeypot check
+          if (formData.get('website')) return;
+
+          // Minimum message length
+          if ((formData.get('message') || '').trim().length < 15) {
+            formMessage.textContent = 'Please tell us a bit more (at least 15 characters).';
+            formMessage.className = 'p-4 rounded-lg mb-4 bg-yellow-100 text-yellow-800';
+            formMessage.classList.remove('hidden');
+            return;
+          }
 
           // Disable submit button
           submitBtn.disabled = true;
           submitBtn.textContent = 'Sending...';
 
-          // Get form data
-          const formData = new FormData(form);
           const data = {
             name: formData.get('name'),
             email: formData.get('email'),
             company: formData.get('company'),
             phone: formData.get('phone'),
-            message: formData.get('message')
+            message: formData.get('message'),
+            website: formData.get('website')
           };
 
           try {
